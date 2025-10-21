@@ -1,0 +1,497 @@
+<!DOCTYPE html>
+<html lang="en" class="bg-gray-50">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MediMind AI - Prototype</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            -webkit-tap-highlight-color: transparent; /* Disable tap highlight on mobile */
+        }
+        /* Custom styles for the app container */
+        #app-container {
+            max-width: 420px;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+        }
+        @media (min-height: 800px) {
+            #app-container {
+                height: 800px;
+                border-radius: 24px;
+                overflow: hidden;
+            }
+            body {
+                display: flex;
+                justify-content: center;
+                align-items: center;
+                min-height: 100vh;
+                background-color: #f0f4f8;
+            }
+        }
+
+        /* Screen transition styles */
+        .screen {
+            display: none;
+            animation: fadeIn 0.3s ease-in-out;
+        }
+        .screen.active {
+            display: flex;
+            flex-direction: column;
+            flex-grow: 1;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* Circular progress bar styles */
+        .progress-ring__circle {
+            transition: stroke-dashoffset 0.5s ease-in-out;
+            transform: rotate(-90deg);
+            transform-origin: 50% 50%;
+        }
+
+        /* Scanner animation */
+        .scanner-line {
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 2px;
+            background: linear-gradient(90deg, transparent, #34d399, transparent);
+            animation: scan 2s infinite linear;
+        }
+        @keyframes scan {
+            0% { transform: translateY(0); }
+            100% { transform: translateY(100%); }
+        }
+        
+        /* Custom scrollbar */
+        .custom-scrollbar::-webkit-scrollbar {
+            width: 4px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-track {
+            background: #f1f1f1;
+        }
+        .custom-scrollbar::-webkit-scrollbar-thumb {
+            background: #d1d5db;
+            border-radius: 4px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-thumb:hover {
+            background: #a1a1aa;
+        }
+    </style>
+</head>
+<body class="bg-white md:bg-gray-100">
+
+    <div id="app-container" class="w-full mx-auto bg-white flex flex-col">
+
+        <!-- Main Content Area -->
+        <main class="flex-grow overflow-y-auto custom-scrollbar">
+
+            <!-- Home Screen -->
+            <div id="screen-home" class="screen active p-6 pb-24">
+                <header class="flex justify-between items-center mb-6">
+                    <div>
+                        <p class="text-gray-500 text-sm">Hello,</p>
+                        <h1 class="text-2xl font-bold text-gray-800">Sarah!</h1>
+                    </div>
+                    <div class="flex items-center space-x-4">
+                         <i data-lucide="bell" class="text-gray-500"></i>
+                         <i data-lucide="settings" class="text-gray-500"></i>
+                    </div>
+                </header>
+
+                <!-- Adherence Tracker -->
+                <div class="flex flex-col items-center justify-center bg-blue-500 text-white rounded-2xl p-6 mb-6 shadow-lg shadow-blue-500/30">
+                    <div class="relative w-32 h-32">
+                        <svg class="w-full h-full" viewBox="0 0 100 100">
+                            <!-- Background circle -->
+                            <circle class="text-blue-400" stroke-width="8" stroke="currentColor" fill="transparent" r="45" cx="50" cy="50" />
+                            <!-- Progress circle -->
+                            <circle id="progress-circle" class="progress-ring__circle text-white" stroke-width="8" stroke-linecap="round" stroke="currentColor" fill="transparent" r="45" cx="50" cy="50" />
+                        </svg>
+                        <div id="adherence-percentage" class="absolute top-0 left-0 w-full h-full flex items-center justify-center text-3xl font-bold">75%</div>
+                    </div>
+                    <p class="mt-4 text-lg font-semibold">Adherence Today</p>
+                    <p class="text-blue-200 text-sm">Great job staying on track!</p>
+                </div>
+                
+                <!-- Medications List -->
+                <div>
+                    <h2 class="text-lg font-semibold text-gray-700 mb-4">Your Medications - Today</h2>
+                    <div id="medications-list" class="space-y-3">
+                        <!-- Medication items will be dynamically inserted here -->
+                    </div>
+                </div>
+            </div>
+
+            <!-- Scan Screen -->
+            <div id="screen-scan" class="screen p-6 pb-24 items-center">
+                 <h1 class="text-2xl font-bold text-gray-800 mb-4 w-full text-center">Pill & Symptom Scanner</h1>
+                 <p class="text-gray-500 text-center mb-6">Use your camera to identify a pill or scan a physical symptom.</p>
+                 
+                 <div id="scanner-ui" class="w-full max-w-sm flex flex-col items-center">
+                    <div class="w-full aspect-square bg-gray-900 rounded-2xl overflow-hidden relative flex items-center justify-center mb-4">
+                        <video id="camera-feed" class="w-full h-full object-cover" autoplay playsinline></video>
+                        <div id="camera-placeholder" class="text-gray-400 flex flex-col items-center">
+                            <i data-lucide="camera" class="w-16 h-16"></i>
+                            <p>Camera is off</p>
+                        </div>
+                        <div class="absolute inset-0 border-4 border-dashed border-white/50 rounded-2xl m-4 flex items-center justify-center">
+                           <div id="scanner-line-container" class="absolute inset-0 overflow-hidden hidden">
+                               <div class="scanner-line"></div>
+                           </div>
+                        </div>
+                    </div>
+                    <div id="camera-error" class="hidden w-full text-center bg-red-100 text-red-700 p-3 rounded-lg my-2"></div>
+                    <button id="start-camera-btn" class="w-full bg-blue-500 text-white font-semibold py-3 rounded-xl shadow-md hover:bg-blue-600 transition mb-4">Start Camera</button>
+                    <button id="scan-btn" class="w-full bg-emerald-500 text-white font-semibold py-3 rounded-xl shadow-md hover:bg-emerald-600 transition hidden">
+                        <span id="scan-btn-text">Tap to Identify</span>
+                        <div id="scan-spinner" class="hidden animate-spin rounded-full h-5 w-5 border-b-2 border-white mx-auto"></div>
+                    </button>
+                 </div>
+                 
+                 <div id="scan-result" class="w-full max-w-sm mt-6 hidden">
+                     <div class="bg-gray-100 p-4 rounded-xl">
+                         <h3 class="font-bold text-lg text-gray-800">Identified: Lisinopril</h3>
+                         <p class="text-sm text-gray-600"><span class="font-semibold">Treats:</span> High Blood Pressure</p>
+                         <p class="text-sm text-gray-600"><span class="font-semibold">Dosage:</span> 10mg</p>
+                         <p class="text-sm text-gray-600"><span class="font-semibold">Side Effects:</span> Dizziness, dry cough</p>
+                     </div>
+                     <button id="scan-again-btn" class="w-full mt-4 bg-gray-200 text-gray-700 font-semibold py-3 rounded-xl hover:bg-gray-300 transition">Scan Again</button>
+                 </div>
+            </div>
+
+            <!-- Journal Screen -->
+            <div id="screen-journal" class="screen p-6 pb-24">
+                <h1 class="text-2xl font-bold text-gray-800 mb-6 text-center">Voice Health Journal</h1>
+                <div class="flex flex-col items-center justify-center flex-grow">
+                    <button id="record-btn" class="w-32 h-32 bg-blue-500 rounded-full flex items-center justify-center shadow-lg transition transform hover:scale-105">
+                        <i data-lucide="mic" class="w-16 h-16 text-white"></i>
+                    </button>
+                    <p id="record-status" class="mt-4 text-gray-500 font-medium">Tap to Speak</p>
+                </div>
+                <div class="mt-8">
+                    <h2 class="text-lg font-semibold text-gray-700 mb-4">Recent Entries</h2>
+                    <div id="journal-entries" class="space-y-4">
+                         <!-- Journal entries will be added here -->
+                         <div class="bg-gray-100 p-4 rounded-xl">
+                            <p class="text-sm text-gray-500 mb-1">Today, 10:30 AM</p>
+                            <p class="text-gray-800">"I've been feeling really tired and a bit dizzy this morning. My ankle also looks a little swollen."</p>
+                        </div>
+                        <div class="bg-yellow-100 border-l-4 border-yellow-400 p-4 rounded-r-lg">
+                            <div class="flex">
+                                <i data-lucide="alert-triangle" class="text-yellow-500 mr-3"></i>
+                                <div>
+                                    <h3 class="font-bold text-yellow-800">AI Alert</h3>
+                                    <p class="text-sm text-yellow-700">Detected mentions of "dizziness" and "swelling". An alert has been sent to your caregiver.</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Nutrition Screen -->
+            <div id="screen-nutrition" class="screen p-6 pb-24">
+                <h1 class="text-2xl font-bold text-gray-800 mb-2 text-center">Nutrition Guide</h1>
+                <p class="text-center text-gray-500 mb-6">AI-powered dietary suggestions for your condition.</p>
+
+                <div class="space-y-4">
+                    <div class="bg-white p-5 rounded-2xl border border-gray-200 shadow-sm">
+                        <div class="flex items-center mb-3">
+                            <i data-lucide="heart-pulse" class="text-red-500 w-8 h-8 mr-3"></i>
+                            <div>
+                                <h2 class="font-bold text-lg text-gray-800">For High Blood Pressure</h2>
+                                <p class="text-sm text-gray-500">Focus on low-sodium foods.</p>
+                            </div>
+                        </div>
+                        <ul class="space-y-2 text-gray-600 list-disc list-inside">
+                            <li>Leafy greens like spinach and kale</li>
+                            <li>Berries, especially blueberries</li>
+                            <li>Oats and whole grains</li>
+                            <li>Lean protein like fish and chicken</li>
+                        </ul>
+                    </div>
+                    <div class="bg-white p-5 rounded-2xl border border-gray-200 shadow-sm">
+                        <div class="flex items-center mb-3">
+                            <i data-lucide="droplets" class="text-blue-500 w-8 h-8 mr-3"></i>
+                             <div>
+                                <h2 class="font-bold text-lg text-gray-800">For Diabetes</h2>
+                                <p class="text-sm text-gray-500">Manage carbohydrate intake.</p>
+                            </div>
+                        </div>
+                         <ul class="space-y-2 text-gray-600 list-disc list-inside">
+                            <li>Non-starchy vegetables (broccoli, peppers)</li>
+                            <li>Healthy fats from avocados and nuts</li>
+                            <li>Legumes like beans and lentils</li>
+                            <li>Avoid sugary drinks and processed foods</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Profile Screen -->
+            <div id="screen-profile" class="screen p-6 pb-24 items-center justify-center">
+                <i data-lucide="user-circle" class="w-24 h-24 text-gray-300 mb-4"></i>
+                <h1 class="text-2xl font-bold text-gray-800">Profile & Settings</h1>
+                <p class="text-gray-500 mt-2 text-center">User profile and settings are under development.</p>
+            </div>
+        </main>
+
+        <!-- Bottom Navigation -->
+        <nav class="fixed bottom-0 left-0 right-0 w-full max-w-[420px] mx-auto bg-white/80 backdrop-blur-sm border-t border-gray-200 md:absolute">
+            <div id="nav-bar" class="flex justify-around py-2">
+                <button data-screen="home" class="nav-item flex flex-col items-center p-2 rounded-lg w-16 text-blue-500">
+                    <i data-lucide="home"></i>
+                    <span class="text-xs font-medium">Home</span>
+                </button>
+                <button data-screen="scan" class="nav-item flex flex-col items-center p-2 rounded-lg w-16 text-gray-500">
+                    <i data-lucide="scan-line"></i>
+                    <span class="text-xs font-medium">Scan</span>
+                </button>
+                <button data-screen="journal" class="nav-item flex flex-col items-center p-2 rounded-lg w-16 text-gray-500">
+                    <i data-lucide="message-square"></i>
+                    <span class="text-xs font-medium">Journal</span>
+                </button>
+                <button data-screen="nutrition" class="nav-item flex flex-col items-center p-2 rounded-lg w-16 text-gray-500">
+                    <i data-lucide="carrot"></i>
+                    <span class="text-xs font-medium">Nutrition</span>
+                </button>
+                <button data-screen="profile" class="nav-item flex flex-col items-center p-2 rounded-lg w-16 text-gray-500">
+                    <i data-lucide="user"></i>
+                    <span class="text-xs font-medium">Profile</span>
+                </button>
+            </div>
+        </nav>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+
+            // --- STATE MANAGEMENT ---
+            const state = {
+                activeScreen: 'home',
+                medications: [
+                    { id: 1, name: 'Amlodipine', purpose: 'Blood Pressure', time: '7:00 AM', status: 'taken' },
+                    { id: 2, name: 'Metformin', purpose: 'Diabetes', time: '7:05 AM', status: 'missed' },
+                    { id: 3, name: 'Vitamin D', purpose: 'Supplement', time: '7:05 AM', status: 'pending' },
+                    { id: 4, name: 'Lisinopril', purpose: 'Blood Pressure', time: '8:00 PM', status: 'upcoming' },
+                ]
+            };
+
+            // --- DOM ELEMENTS ---
+            const screens = document.querySelectorAll('.screen');
+            const navItems = document.querySelectorAll('.nav-item');
+            const medicationsList = document.getElementById('medications-list');
+            const progressCircle = document.getElementById('progress-circle');
+            const adherencePercentage = document.getElementById('adherence-percentage');
+            
+            // Scanner elements
+            const scannerUI = document.getElementById('scanner-ui');
+            const scanResult = document.getElementById('scan-result');
+            const startCameraBtn = document.getElementById('start-camera-btn');
+            const scanBtn = document.getElementById('scan-btn');
+            const scanBtnText = document.getElementById('scan-btn-text');
+            const scanSpinner = document.getElementById('scan-spinner');
+            const scanAgainBtn = document.getElementById('scan-again-btn');
+            const cameraFeed = document.getElementById('camera-feed');
+            const cameraPlaceholder = document.getElementById('camera-placeholder');
+            const scannerLineContainer = document.getElementById('scanner-line-container');
+            const cameraError = document.getElementById('camera-error');
+            let cameraStream = null;
+
+            // Journal elements
+            const recordBtn = document.getElementById('record-btn');
+            const recordStatus = document.getElementById('record-status');
+            const journalEntries = document.getElementById('journal-entries');
+
+            // --- RENDER FUNCTIONS ---
+            
+            const renderMedications = () => {
+                medicationsList.innerHTML = '';
+                state.medications.forEach(med => {
+                    const medEl = document.createElement('div');
+                    medEl.className = 'bg-white p-4 rounded-xl border border-gray-200 flex items-center justify-between shadow-sm';
+                    
+                    let statusHtml = '';
+                    switch (med.status) {
+                        case 'taken':
+                            statusHtml = `<div class="flex items-center text-green-500 gap-2"><i data-lucide="check-circle-2" class="w-5 h-5"></i><span class="font-semibold text-sm">Taken</span></div>`;
+                            break;
+                        case 'missed':
+                            statusHtml = `<button data-id="${med.id}" class="take-now-btn bg-red-100 text-red-600 font-bold py-2 px-4 rounded-lg text-sm">Take Now</button>`;
+                            break;
+                        case 'pending':
+                            statusHtml = `<button data-id="${med.id}" class="take-now-btn bg-blue-500 text-white font-bold py-2 px-4 rounded-lg text-sm shadow hover:bg-blue-600">Take Now</button>`;
+                            break;
+                        case 'upcoming':
+                             statusHtml = `<div class="flex items-center text-gray-400 gap-2"><i data-lucide="clock" class="w-5 h-5"></i><span class="font-semibold text-sm">${med.time}</span></div>`;
+                            break;
+                    }
+                    
+                    medEl.innerHTML = `
+                        <div>
+                            <p class="font-bold text-gray-800">${med.name}</p>
+                            <p class="text-sm text-gray-500">${med.purpose}</p>
+                            ${med.status === 'missed' ? `<p class="text-xs text-red-500 mt-1">Missed at ${med.time}</p>` : ''}
+                        </div>
+                        <div>
+                            ${statusHtml}
+                        </div>
+                    `;
+                    medicationsList.appendChild(medEl);
+                });
+                // After rendering, re-initialize icons
+                lucide.createIcons();
+            };
+
+            const updateAdherence = () => {
+                const totalMeds = state.medications.filter(m => ['taken', 'missed', 'pending'].includes(m.status)).length;
+                const takenMeds = state.medications.filter(m => m.status === 'taken').length;
+                const percentage = totalMeds > 0 ? Math.round((takenMeds / totalMeds) * 100) : 100;
+
+                adherencePercentage.textContent = `${percentage}%`;
+
+                const radius = progressCircle.r.baseVal.value;
+                const circumference = 2 * Math.PI * radius;
+                const offset = circumference - (percentage / 100) * circumference;
+
+                progressCircle.style.strokeDasharray = `${circumference} ${circumference}`;
+                progressCircle.style.strokeDashoffset = offset;
+            };
+
+            const switchScreen = (screenId) => {
+                state.activeScreen = screenId;
+                screens.forEach(screen => {
+                    screen.classList.toggle('active', screen.id === `screen-${screenId}`);
+                });
+                navItems.forEach(item => {
+                    const is_active = item.dataset.screen === screenId;
+                    item.classList.toggle('text-blue-500', is_active);
+                    item.classList.toggle('text-gray-500', !is_active);
+                });
+
+                if (screenId !== 'scan' && cameraStream) {
+                    stopCamera();
+                }
+            };
+            
+            // --- EVENT LISTENERS ---
+            
+            // Navigation
+            document.getElementById('nav-bar').addEventListener('click', (e) => {
+                const navItem = e.target.closest('.nav-item');
+                if (navItem) {
+                    switchScreen(navItem.dataset.screen);
+                }
+            });
+
+            // Mark medication as taken
+            medicationsList.addEventListener('click', (e) => {
+                if (e.target.classList.contains('take-now-btn')) {
+                    const medId = parseInt(e.target.dataset.id, 10);
+                    const medIndex = state.medications.findIndex(m => m.id === medId);
+                    if (medIndex !== -1) {
+                        state.medications[medIndex].status = 'taken';
+                        renderApp();
+                    }
+                }
+            });
+
+            // Scanner Logic
+            startCameraBtn.addEventListener('click', async () => {
+                cameraError.classList.add('hidden');
+                cameraError.textContent = '';
+                try {
+                    cameraStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
+                    cameraFeed.srcObject = cameraStream;
+                    cameraPlaceholder.classList.add('hidden');
+                    startCameraBtn.classList.add('hidden');
+                    scanBtn.classList.remove('hidden');
+                } catch (err) {
+                    console.error("Error accessing camera: ", err);
+                    cameraError.textContent = "Camera access failed. Please grant permissions and use a secure (https) connection.";
+                    cameraError.classList.remove('hidden');
+                }
+            });
+
+            scanBtn.addEventListener('click', () => {
+                scanBtnText.classList.add('hidden');
+                scanSpinner.classList.remove('hidden');
+                scannerLineContainer.classList.remove('hidden');
+
+                setTimeout(() => {
+                    scannerUI.classList.add('hidden');
+                    scanResult.classList.remove('hidden');
+                    scanSpinner.classList.add('hidden');
+                    scanBtnText.classList.remove('hidden');
+                    scannerLineContainer.classList.add('hidden');
+                    stopCamera();
+                }, 2000); // Simulate scanning time
+            });
+
+            scanAgainBtn.addEventListener('click', () => {
+                scanResult.classList.add('hidden');
+                scannerUI.classList.remove('hidden');
+                startCameraBtn.classList.remove('hidden');
+                scanBtn.classList.add('hidden');
+            });
+            
+            const stopCamera = () => {
+                if (cameraStream) {
+                    cameraStream.getTracks().forEach(track => track.stop());
+                    cameraStream = null;
+                    cameraFeed.srcObject = null;
+                    cameraPlaceholder.classList.remove('hidden');
+                }
+            };
+
+            // Journal Logic
+            recordBtn.addEventListener('click', () => {
+                recordBtn.classList.add('animate-pulse');
+                recordStatus.textContent = 'Listening...';
+                recordStatus.classList.add('text-blue-500');
+
+                setTimeout(() => {
+                    recordBtn.classList.remove('animate-pulse');
+                    recordStatus.textContent = 'Tap to Speak';
+                    recordStatus.classList.remove('text-blue-500');
+                    addJournalEntry();
+                }, 3000); // Simulate recording time
+            });
+
+            const addJournalEntry = () => {
+                const newEntry = document.createElement('div');
+                newEntry.className = 'bg-gray-100 p-4 rounded-xl';
+                const now = new Date();
+                const timeString = now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+
+                newEntry.innerHTML = `
+                    <p class="text-sm text-gray-500 mb-1">Today, ${timeString}</p>
+                    <p class="text-gray-800">"Feeling a bit better today, but the cough is still there. I took my evening pills on time."</p>
+                `;
+                journalEntries.prepend(newEntry);
+            };
+
+            // --- INITIALIZATION ---
+            const renderApp = () => {
+                renderMedications();
+                updateAdherence();
+            };
+
+            // Initialize the app
+            lucide.createIcons();
+            switchScreen('home');
+            renderApp();
+        });
+    </script>
+</body>
+</html>
